@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Blood Tax: Left Heel, 3:07 — one line from the mosquito.
+"""Blood Tax: Left Heel, 3 a.m. — one line from the mosquito.
 
 A single, specific 3 a.m. scene assembled from its parts: the exact
 time, the place in the room, the spot on the body, and the midnight
@@ -21,18 +21,18 @@ class Scene:
 
 
 SCENE = Scene(
-    time="3:07 a.m.",
-    place="by your bedroom door",
+    time="3 a.m.",
+    place="bedroom door",
     body="left heel",
-    food="the last rendang",
+    food="Rendang",
 )
 
 
 def assemble(scene: Scene) -> str:
     """Build the mosquito's one line from the scene's parts."""
     return (
-        f"{scene.time}, {scene.place}, I bit your {scene.body} "
-        f"as you smuggled {scene.food}—blood tax."
+        f"At {scene.time}, I bit your {scene.body} by the {scene.place}. "
+        f"{scene.food} smuggling has consequences."
     )
 
 
