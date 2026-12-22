@@ -1,68 +1,99 @@
 #!/usr/bin/env python3
 """Blood Tax: Left Heel, 3 a.m. — one line from the mosquito.
 
-A single, specific 3 a.m. scene assembled from its parts: the exact
-time, the place in the room, the spot on the body, and the midnight
-snack being smuggled past the bedroom door.
+The bite is built as two clauses: a located event (time, body, place)
+and a verdict tying it to the midnight snack. Each clause is assembled
+and checked separately before they are joined into the single line.
 """
 
 from dataclasses import dataclass
 from pathlib import Path
 
+MAX_CHARS = 100
+
 
 @dataclass(frozen=True)
-class Scene:
-    """The concrete details that pin this bite to one particular night."""
+class Bite:
+    """Where and when the mosquito struck."""
 
     time: str
     place: str
     body: str
+
+
+@dataclass(frozen=True)
+class Verdict:
+    """Why the bite was, from the mosquito's view, earned."""
+
     food: str
+    offence: str = "smuggling"
+    penalty: str = "has consequences"
 
 
-SCENE = Scene(
-    time="3 a.m.",
-    place="bedroom door",
-    body="left heel",
-    food="Rendang",
-)
+BITE = Bite(time="3 a.m.", place="bedroom door", body="left heel")
+VERDICT = Verdict(food="Rendang")
 
 
-def assemble(scene: Scene) -> str:
-    """Build the mosquito's one line from the scene's parts."""
-    return (
-        f"At {scene.time}, I bit your {scene.body} by the {scene.place}. "
-        f"{scene.food} smuggling has consequences."
-    )
+def bite_clause(bite: Bite) -> str:
+    """Render the event: time first, then the exact spot it found."""
+    return f"At {bite.time}, I bit your {bite.body} by the {bite.place}."
 
 
-def self_check(line: str, scene: Scene) -> None:
-    """Fail loudly if the line breaks the one-line contract."""
-    assert "\n" not in line, "entry must be a single line"
-    assert 1 <= len(line) <= 100, f"entry is {len(line)} chars, limit is 100"
-    assert scene.time in line, "line must name the time"
-    assert "bedroom door" in line, "line must name the place in the room"
-    assert scene.body in line, "line must name where on the body it bit"
-    assert line.strip() == line, "line must not carry stray whitespace"
+def verdict_clause(verdict: Verdict) -> str:
+    """Render the charge: the smuggled food, named like evidence."""
+    return f"{verdict.food} {verdict.offence} {verdict.penalty}."
+
+
+def assemble(bite: Bite, verdict: Verdict) -> str:
+    """Join the two clauses with a single space into one line."""
+    clauses = [bite_clause(bite), verdict_clause(verdict)]
+    return " ".join(clause.strip() for clause in clauses if clause.strip())
+
+
+def check_shape(line: str) -> None:
+    """Enforce the physical contract: one line, within the char limit."""
+    if "\n" in line or "\r" in line:
+        raise ValueError("entry must be a single line")
+    if not 1 <= len(line) <= MAX_CHARS:
+        raise ValueError(f"entry is {len(line)} chars, limit is {MAX_CHARS}")
+    if line.strip() != line:
+        raise ValueError("line must not carry stray whitespace")
+
+
+def check_content(line: str, bite: Bite, verdict: Verdict) -> None:
+    """Enforce the scene contract: every pinned detail must survive."""
+    required = {
+        "the time": bite.time,
+        "the place in the room": bite.place,
+        "where on the body it bit": bite.body,
+        "the smuggled food": verdict.food,
+    }
+    for label, fragment in required.items():
+        if fragment not in line:
+            raise ValueError(f"line must name {label} ({fragment!r})")
+
+
+def validate(line: str, bite: Bite, verdict: Verdict) -> str:
+    """Run shape and content checks; return the line unchanged if clean."""
+    check_shape(line)
+    check_content(line, bite, verdict)
+    return line
 
 
 def write_entry(line: str) -> Path:
     """Write to /output/entry.txt, falling back to a local entry.txt."""
-    try:
-        output_dir = Path("/output")
-        output_dir.mkdir(parents=True, exist_ok=True)
-        target = output_dir / "entry.txt"
-        target.write_text(line, encoding="utf-8")
-        return target
-    except OSError:
-        target = Path("entry.txt")
-        target.write_text(line, encoding="utf-8")
-        return target
+    for target in (Path("/output/entry.txt"), Path("entry.txt")):
+        try:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(line, encoding="utf-8")
+            return target
+        except OSError:
+            continue
+    raise OSError("could not write entry.txt anywhere")
 
 
 def main() -> None:
-    line = assemble(SCENE)
-    self_check(line, SCENE)
+    line = validate(assemble(BITE, VERDICT), BITE, VERDICT)
     write_entry(line)
     print(line)
 
