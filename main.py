@@ -44,10 +44,23 @@ def verdict_clause(verdict: Verdict) -> str:
     return f"{verdict.food} {verdict.offence} {verdict.penalty}."
 
 
+def normalize_clause(clause: str) -> str:
+    """Collapse internal whitespace and guarantee one terminal period."""
+    collapsed = " ".join(clause.split())
+    if not collapsed:
+        raise ValueError("clause must not be empty")
+    if not collapsed.endswith("."):
+        collapsed += "."
+    if collapsed.endswith(".."):
+        raise ValueError("clause must end with a single period")
+    return collapsed
+
+
 def assemble(bite: Bite, verdict: Verdict) -> str:
     """Join the two clauses with a single space into one line."""
-    clauses = [bite_clause(bite), verdict_clause(verdict)]
-    return " ".join(clause.strip() for clause in clauses if clause.strip())
+    clauses = [normalize_clause(bite_clause(bite)),
+               normalize_clause(verdict_clause(verdict))]
+    return " ".join(clauses)
 
 
 def check_shape(line: str) -> None:
@@ -58,6 +71,14 @@ def check_shape(line: str) -> None:
         raise ValueError(f"entry is {len(line)} chars, limit is {MAX_CHARS}")
     if line.strip() != line:
         raise ValueError("line must not carry stray whitespace")
+    if "  " in line:
+        raise ValueError("line must not contain double spaces")
+    if not line[0].isupper() or not line.endswith("."):
+        raise ValueError("line must start capitalised and end with a period")
+    # Two sentences: the bite, then the verdict. "3 a.m." adds two
+    # abbreviation periods, so count sentence-ending ". " plus final "."
+    if line.count(". ") != 1:
+        raise ValueError("line must contain exactly two sentences")
 
 
 def check_content(line: str, bite: Bite, verdict: Verdict) -> None:
